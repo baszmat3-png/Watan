@@ -984,16 +984,15 @@
     try{
       set('قراءة الوجه الأمامي (قد يستغرق لحظات أول مرة)…');
       const worker=await withTimeout(getOCRWorker('ara+eng'), 90000, 'تحميل محرك العربية');
-      const cv=enhance(drawRegion(faces.front,0,1,1800,rot));
-      const front=await withTimeout(worker.recognize(cv), 60000, 'قراءة الوجه');
-      f=parseFront(front.data.text||'');
+      f=await readFront(faces.front, worker, rot, set);
     }catch(e){ console.warn('front ocr:',e); toast('تعذّرت قراءة الاسم تلقائيًا — أدخله يدويًا'); }
 
     // 3) الدمج + التعبئة
     const nid = (mrz&&mrz.nationalId) || f.nid || '';
     const fam = famBack || f.fam || '';
     const sex = (mrz&&mrz.sex) || f.sex || '';
-    if(f.name) setVal('f-name', f.name);
+    // لا نُبقي اسمًا من محاولة سابقة، ولا نملأ الحقل بتخمين
+    document.getElementById('f-name').value=f.name||'';
     if(nid) setVal('f-nid', nid);
     if(fam) setVal('f-fam', fam);
     if(mrz){ if(mrz.dob) setVal('f-dob',mrz.dob); if(mrz.exp) setVal('f-exp',mrz.exp); }
@@ -1003,7 +1002,9 @@
     const got=[f.name,nid,fam,mrz&&mrz.dob].filter(Boolean).length;
     if(got===0){ toast(engineError ? 'تعذّرت القراءة: '+engineError : 'لم أتمكن من قراءة البيانات — جرّب صورًا أوضح أو أدخل الحقول يدويًا'); }
     go('s4');
-    if(got>0) toast(got>=3 ? 'تم استخراج البيانات ✓ راجع وصحّح عند الحاجة' : 'استخراج جزئي — أكمل الحقول الناقصة يدويًا');
+    const p=f.parts||{};
+    if(got>0&&!(p.first&&p.father&&p.grand)) toast('لم يُقرأ الاسم كاملًا — أكمله كما هو في البطاقة');
+    else if(got>0) toast(got>=3 ? 'تم استخراج البيانات ✓ طابق الاسم مع البطاقة' : 'استخراج جزئي — أكمل الحقول الناقصة يدويًا');
   }
 
   // تحميل Tesseract مرة واحدة
@@ -1068,18 +1069,79 @@
     return '';
   }
 
-  // قراءة الوجه الأمامي (عربي + إنجليزي)
+  // قراءة الوجه الأمامي: الاسم يؤخذ فقط من الحقول المعنونة على البطاقة
+  // توحيد شكل الحروف (عربي/كردي) لغرض مطابقة العناوين فقط — القيمة تُكتب كما قُرئت
+  function normAr(w){
+    return w.replace(/[ً-ٰٟـ‌-‏‪-‮⁦-⁩]/g,'')
+      .replace(/[أإآٱ]/g,'ا').replace(/[ىیێ]/g,'ي').replace(/ک/g,'ك').replace(/[ەھہة]/g,'ه');
+  }
+  const NAME_LABELS=[
+    ['first',['الاسم','ناو']],
+    ['father',['الاب','باوك']],
+    ['grand',['الجد','باپير','بابير']],
+    ['surname',['اللقب','نازناو']],
+    ['mother',['الام','دايك']],
+    ['sex',['الجنس','ڕهگهز','ركهز','رهگهز']]
+  ];
+  function parseNameFields(text){
+    const out={};
+    let afterMother=false;
+    for(const line of text.split(/\r?\n/)){
+      const words=line.replace(/[‌-‏‪-‮⁦-⁩]/g,'').match(/[ء-ٟٱ-ۓە]+|[:：\/\\|]/g)||[];
+      // العنوان يقع في أول السطر (قد تسبقه شوائب قليلة)
+      let at=-1, key='';
+      for(let i=0;i<Math.min(words.length,4)&&at<0;i++){
+        const n=normAr(words[i]);
+        const hit=NAME_LABELS.find(([,list])=>list.includes(n));
+        if(hit){at=i;key=hit[0];}
+      }
+      if(at<0) continue;
+      let rest=words.slice(at+1);
+      const colon=Math.max(rest.lastIndexOf(':'),rest.lastIndexOf('：'));
+      if(colon>=0) rest=rest.slice(colon+1);
+      const labels=NAME_LABELS.flatMap(([,l])=>l);
+      const value=[];
+      for(const w of rest){
+        if(/^[:：\/\\|]$/.test(w)) continue;
+        if(labels.includes(normAr(w))){ if(value.length) break; continue; }
+        if(w.length>=2) value.push(w);
+      }
+      if(key==='mother') afterMother=true;
+      if(key==='grand'&&afterMother) continue;   // جدّ الأم ليس ضمن الاسم
+      if(value.length && value.length<=3 && !out[key]) out[key]=value.join(' ');
+    }
+    return out;
+  }
+  function fullName(p){ return [p.first,p.father,p.grand,p.surname].filter(Boolean).join(' '); }
   function parseFront(text){
     let sex=''; if(/[أا]نثى/.test(text)) sex='أنثى'; else if(/ذكر/.test(text)) sex='ذكر';
     const nidM=text.replace(/[^0-9\n ]/g,' ').match(/\b\d{11,12}\b/);
     const fam=extractFamily(text);
-    const stop=['جمهورية','العراق','بطاقة','البطاقة','الوطنية','هوية','الهوية','الاسم','اللقب','الأب','الاب','الجد','الأم','الام','الجنس','الرقم','الوطني','العائلي','تاريخ','الميلاد','محل','الولادة','مديرية','الجنسية','العامة','المعلومات','المدنية','ذكر','انثى','أنثى','صورة','فصيلة','الدم',
-      // تسميات كردية على البطاقة
-      'كؤمارى','كوماري','عيراق','وزارة','الداخلية','وەزارەتى','ناوخؤ','ناوخو','بەڕێوەبەرایەتى','گشتى','ڕەگەزنامە','كارتى','نيشتمانى','ناو','باوك','باپير','بابير','نازناو','دايك','ردگەز','گروپى','خوین','خوێن'];
-    const words=(text.match(/[؀-ۿ]{2,}/g)||[]).filter(w=>!stop.includes(w));
-    // الاسم الكامل = الاسم + الأب + الجد (أول ٣ كلمات بعد استبعاد التسميات)
-    const name=words.slice(0,3).join(' ');
-    return {sex, nid:nidM?nidM[0]:'', fam, name};
+    const parts=parseNameFields(text);
+    return {sex, nid:nidM?nidM[0]:'', fam, parts, name:fullName(parts)};
+  }
+
+  // عدة محاولات لقراءة الوجه الأمامي، مع تجميع أجزاء الاسم من أوضح قراءة
+  async function readFront(src, worker, rot, setMsg){
+    const tries=[];
+    for(const r of [...new Set([rot,0,90,270])]){
+      tries.push({r,w:1800,fx:'enhance'},{r,w:2400,fx:'enhance'},{r,w:1800,fx:'none'},{r,w:1800,fx:'threshold'});
+    }
+    const parts={}; let sex='', nid='', fam='';
+    const start=Date.now();
+    for(let i=0;i<tries.length;i++){
+      if(Date.now()-start>60000) break;
+      const t=tries[i];
+      setMsg('قراءة الاسم من الوجه الأمامي… (محاولة '+(i+1)+')');
+      const cv=drawRegion(src,0,1,t.w,t.r);
+      if(t.fx==='enhance') enhance(cv); else if(t.fx==='threshold') preprocess(cv);
+      const {data}=await withTimeout(worker.recognize(cv), 40000, 'قراءة الوجه');
+      const f=parseFront(data.text||'');
+      for(const k in f.parts) if(!parts[k]) parts[k]=f.parts[k];
+      sex=sex||f.sex; nid=nid||f.nid; fam=fam||f.fam;
+      if(parts.first&&parts.father&&parts.grand&&(parts.surname||i%4===3)) break;
+    }
+    return {sex,nid,fam,parts,name:fullName(parts)};
   }
 
   // ---- NFC reading (Web NFC — Android/Chrome over HTTPS) ----
