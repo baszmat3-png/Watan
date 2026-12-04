@@ -228,6 +228,37 @@
   .fam-pill span{font-size:12px;color:#9fb2cc;font-weight:700}
   .fam-pill b{font-size:22px;font-weight:900;letter-spacing:2px}
 
+  /* ---------- Camera overlay ---------- */
+  .cam{position:fixed;inset:0;z-index:200;background:#05070d;display:none;flex-direction:column}
+  .cam.on{display:flex}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cam-mask{position:absolute;inset:0;z-index:2;background:rgba(5,7,13,.55)}
+  .cam-hole{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:86%;max-width:420px;aspect-ratio:1.585/1;border-radius:18px;box-shadow:0 0 0 2000px rgba(5,7,13,.58);border:2px solid rgba(255,255,255,.85)}
+  .cam-hole .c{position:absolute;width:30px;height:30px;border:3px solid var(--gold)}
+  .cam-hole .c.tl{top:-3px;right:-3px;border-left:none;border-bottom:none;border-radius:0 12px 0 0}
+  .cam-hole .c.tr{top:-3px;left:-3px;border-right:none;border-bottom:none;border-radius:12px 0 0 0}
+  .cam-hole .c.bl{bottom:-3px;right:-3px;border-left:none;border-top:none;border-radius:0 0 0 12px}
+  .cam-hole .c.br{bottom:-3px;left:-3px;border-right:none;border-top:none;border-radius:0 0 12px 0}
+  .cam-hole .mrzbox{position:absolute;left:5%;right:5%;bottom:7%;height:22%;border:1.5px dashed var(--gold-soft);border-radius:8px;display:grid;place-items:center}
+  .cam-hole .mrzbox span{color:var(--gold-soft);font-size:12px;font-weight:800;background:rgba(5,7,13,.5);padding:2px 10px;border-radius:12px}
+  .cam-scan{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);z-index:4;animation:camscan 2.4s ease-in-out infinite}
+  @keyframes camscan{0%,100%{top:34%}50%{top:66%}}
+  .cam-top{position:relative;z-index:5;padding:18px 18px 0;color:#fff;display:flex;align-items:center;justify-content:space-between}
+  .cam-top .x{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+  .cam-top .x svg{width:22px;height:22px}
+  .cam-hint{position:absolute;z-index:5;left:0;right:0;top:19%;text-align:center;color:#fff;font-size:15px;font-weight:700;padding:0 30px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .cam-bottom{position:relative;z-index:5;margin-top:auto;padding:0 20px 34px;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .shutter{width:76px;height:76px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.4);cursor:pointer;display:grid;place-items:center;transition:transform .1s}
+  .shutter:active{transform:scale(.92)}
+  .shutter i{width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #05070d}
+  .cam-note{color:#c7d2e0;font-size:12.5px;text-align:center;max-width:320px;line-height:1.7}
+  .cam-proc{position:absolute;inset:0;z-index:10;background:rgba(5,7,13,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff}
+  .cam-proc.on{display:flex}
+  .spinner{width:56px;height:56px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--gold);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .cam-proc b{font-size:17px;font-weight:800}
+  .cam-proc span{font-size:13px;color:#9fb2cc}
+
   .hidden{display:none !important}
   /* NFC reading sheet */
   .nfc-anim{width:120px;height:120px;margin:10px auto 18px;position:relative;display:grid;place-items:center}
@@ -470,12 +501,12 @@
       <div class="verified-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3Z" stroke="currentColor" stroke-width="1.8"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> مُتحقَّق من الشريحة</div>
 
       <div class="data-grid">
-        <div class="field"><label>الاسم الكامل</label><div class="ctrl locked"><input value="——————" disabled><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
-        <div class="field"><label>الرقم الوطني</label><div class="ctrl locked"><input value="———————————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
-        <div class="field"><label>الرقم العائلي</label><div class="ctrl locked"><input value="——————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="hint">يمثّل عائلتك في المبادرة ويرتبط بحسابك بشكل دائم.</div></div>
-        <div class="field"><label>تاريخ الميلاد</label><div class="ctrl locked"><input value="——/——/————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
-        <div class="field"><label>الجنس</label><div class="ctrl locked"><input value="——————" disabled><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
-        <div class="field"><label>تاريخ نفاذ البطاقة</label><div class="ctrl locked"><input value="——/——/————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
+        <div class="field"><label>الاسم الكامل</label><div class="ctrl locked"><input id="f-name" value="——————" disabled><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
+        <div class="field"><label>الرقم الوطني</label><div class="ctrl locked"><input id="f-nid" value="———————————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
+        <div class="field"><label>الرقم العائلي</label><div class="ctrl locked"><input id="f-fam" value="——————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="hint">يمثّل عائلتك في المبادرة ويرتبط بحسابك بشكل دائم.</div></div>
+        <div class="field"><label>تاريخ الميلاد</label><div class="ctrl locked"><input id="f-dob" value="——/——/————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
+        <div class="field"><label>الجنس</label><div class="ctrl locked"><input id="f-sex" value="——————" disabled><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
+        <div class="field"><label>تاريخ نفاذ البطاقة</label><div class="ctrl locked"><input id="f-exp" value="——/——/————" disabled dir="ltr" style="text-align:left"><svg class="lk" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8"/></svg></div></div>
       </div>
 
       <div class="field" style="margin-top:22px"><label>رقم الهاتف</label><div class="ctrl"><input id="phone" type="tel" inputmode="numeric" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:left" maxlength="11"></div><div class="hint">يُستخدم للتواصل معك بخصوص طلبك — تأكد من صحته.</div></div>
@@ -572,6 +603,35 @@
 
 </div>
 
+<!-- ===== Camera overlay ===== -->
+<div class="cam" id="cam">
+  <video id="camVideo" playsinline autoplay muted></video>
+  <div class="cam-hole">
+    <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+    <div class="mrzbox"><span>ضع شريط MRZ هنا</span></div>
+  </div>
+  <div class="cam-scan"></div>
+
+  <div class="cam-top">
+    <button class="x" onclick="closeCamera()"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <div style="font-weight:800">تصوير ظهر البطاقة</div>
+    <div style="width:42px"></div>
+  </div>
+  <div class="cam-hint">حاذِ ظهر البطاقة الوطنية داخل الإطار، واجعل أسطر MRZ واضحة ثم التقط.</div>
+
+  <div class="cam-bottom">
+    <button class="shutter" onclick="captureID()"><i></i></button>
+    <div class="cam-note">تُعالَج الصورة على جهازك لاستخراج شريط MRZ فقط، ولا تُحفظ صورة البطاقة.</div>
+  </div>
+
+  <div class="cam-proc" id="camProc">
+    <div class="spinner"></div>
+    <b>جارٍ قراءة شريط MRZ…</b>
+    <span id="camProcSub">تحليل الصورة محليًا</span>
+  </div>
+</div>
+<canvas id="camCanvas" class="hidden"></canvas>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -601,26 +661,154 @@
     document.getElementById('pane-nfc').classList.toggle('hidden',which!=='nfc');
   }
 
-  // ---- MRZ camera (real capture hook) ----
+  // =========================================================
+  //  الكاميرا: معاينة حيّة + التقاط + قراءة شريط MRZ (OCR)
+  // =========================================================
+  let camStream=null;
+
   async function openCamera(){
+    const cam=document.getElementById('cam');
+    const video=document.getElementById('camVideo');
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-      // TODO: fe: اربط هنا محرك OCR لقراءة سطري MRZ (مثل tesseract/mrz) ثم مرّر الناتج إلى parseMRZ()
-      toast('تم فتح الكاميرا — جارٍ قراءة شريط MRZ…');
-      setTimeout(()=>{
-        stream.getTracks().forEach(t=>t.stop());
-        // بعد قراءة MRZ بنجاح، ننتقل لمراجعة البيانات
-        go('s4');
-      },1500);
+      camStream=await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},
+        audio:false
+      });
+      video.srcObject=camStream;
+      await video.play().catch(()=>{});
+      cam.classList.add('on');
     }catch(e){
-      toast('تعذّر فتح الكاميرا: '+(e.name||e.message));
+      toast('تعذّر فتح الكاميرا: '+(e.name||e.message)+' — تأكد من منح الإذن وأن الموقع يعمل عبر HTTPS');
     }
   }
 
-  // MRZ → مفتاح الوصول للشريحة (BAC): يُشتق من رقم الوثيقة + تاريخ الميلاد + تاريخ الانتهاء
-  function parseMRZ(lines){
-    // فكّ الحقول واحسب مفتاح BAC هنا ثم انتقل لقراءة الشريحة
-    return {docNumber:'',birthDate:'',expiryDate:''};
+  function closeCamera(){
+    const cam=document.getElementById('cam');
+    document.getElementById('camProc').classList.remove('on');
+    cam.classList.remove('on');
+    if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+    document.getElementById('camVideo').srcObject=null;
+  }
+
+  // التقاط الصورة ومعالجتها
+  async function captureID(){
+    const video=document.getElementById('camVideo');
+    if(!video.videoWidth){toast('الكاميرا لم تجهز بعد');return;}
+    const proc=document.getElementById('camProc');
+    const sub=document.getElementById('camProcSub');
+    proc.classList.add('on');
+
+    // إطار كامل من الفيديو
+    const full=document.getElementById('camCanvas');
+    full.width=video.videoWidth; full.height=video.videoHeight;
+    full.getContext('2d').drawImage(video,0,0,full.width,full.height);
+
+    // اقتصاص الثلث السفلي (منطقة MRZ) وتكبيره وتحويله رمادي للوضوح
+    const cropH=Math.round(full.height*0.34);
+    const crop=document.createElement('canvas');
+    const scale=2;
+    crop.width=full.width*scale; crop.height=cropH*scale;
+    const cx=crop.getContext('2d');
+    cx.drawImage(full,0,full.height-cropH,full.width,cropH,0,0,crop.width,crop.height);
+    const img=cx.getImageData(0,0,crop.width,crop.height);
+    const d=img.data;
+    for(let i=0;i<d.length;i+=4){
+      let g=0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];
+      g=g<110?0:(g>160?255:g);          // عتبة تباين
+      d[i]=d[i+1]=d[i+2]=g;
+    }
+    cx.putImageData(img,0,0);
+
+    try{
+      sub.textContent='تحميل محرك القراءة…';
+      await loadTesseract();
+      sub.textContent='استخراج الأسطر…';
+      const worker=await Tesseract.createWorker('eng',1,{});
+      await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'});
+      const {data}=await worker.recognize(crop);
+      await worker.terminate();
+
+      const parsed=parseMRZ(data.text||'');
+      if(parsed){
+        fillReview(parsed);
+        // المفتاح المشتق لفتح شريحة NFC (BAC)
+        console.log('MRZ key seed →',{doc:parsed.docNumber,dob:parsed.dobRaw,exp:parsed.expRaw});
+        closeCamera();
+        go('s4');
+        toast('تمت قراءة شريط MRZ ✓ راجع البيانات');
+      }else{
+        proc.classList.remove('on');
+        toast('لم أتمكن من قراءة MRZ بوضوح — قرّب البطاقة وثبّت الإضاءة وأعد الالتقاط');
+      }
+    }catch(e){
+      proc.classList.remove('on');
+      toast('خطأ في المعالجة: '+(e.message||e));
+    }
+  }
+
+  // تحميل Tesseract مرة واحدة
+  let _tess=null;
+  function loadTesseract(){
+    if(window.Tesseract) return Promise.resolve();
+    if(_tess) return _tess;
+    _tess=new Promise((res,rej)=>{
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload=res; s.onerror=()=>rej(new Error('تعذّر تحميل محرك OCR (تحقق من الإنترنت)'));
+      document.head.appendChild(s);
+    });
+    return _tess;
+  }
+
+  // ---- تحليل MRZ (نمط TD1 للبطاقة الوطنية: 3 أسطر × 30) ----
+  function parseMRZ(text){
+    let lines=text.toUpperCase().replace(/ /g,'')
+      .split(/\r?\n/).map(l=>l.replace(/[^A-Z0-9<]/g,''))
+      .filter(l=>l.length>=25);
+    if(lines.length<2) return null;
+    // خذ أطول ٣ أسطر وطبّعها إلى ٣٠ خانة
+    lines=lines.sort((a,b)=>b.length-a.length).slice(0,3)
+      .map(l=>(l+'<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<').slice(0,30));
+    // رتّب حسب الطول الأصلي ليبقى سطر الأسماء أخيرًا (يحوي << عادة)
+    const l1=lines[0],l2=lines[1],l3=lines[2]||'';
+    const clean=s=>s.replace(/</g,' ').trim().replace(/\s+/g,' ');
+    const docNumber=clean(l1.slice(5,14)).replace(/ /g,'');
+    const dobRaw=l2.slice(0,6), expRaw=l2.slice(8,14);
+    const sexCh=l2.slice(7,8);
+    const opt1=clean(l1.slice(15,30)).replace(/ /g,'');
+    const opt2=clean(l2.slice(18,29)).replace(/ /g,'');
+    let name='';
+    if(l3){
+      const p=l3.split('<<');
+      const fam=(p[0]||'').replace(/</g,' ').trim();
+      const giv=(p[1]||'').replace(/</g,' ').trim();
+      name=(giv+' '+fam).trim();
+    }
+    const fmt=r=>{ // YYMMDD → DD/MM/YYYY
+      if(!/^\d{6}$/.test(r)) return '';
+      const yy=+r.slice(0,2),mm=r.slice(2,4),dd=r.slice(4,6);
+      const year=(yy<=(new Date().getFullYear()%100)+1?2000+yy:1900+yy);
+      return dd+'/'+mm+'/'+year;
+    };
+    const fmtExp=r=>{ if(!/^\d{6}$/.test(r)) return ''; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+(2000+ +r.slice(0,2)); };
+    return {
+      name, docNumber,
+      nationalId: /\d{8,}/.test(opt1)? opt1 : docNumber,
+      familyNo:   /\d{4,}/.test(opt2)? opt2 : '',
+      dob: fmt(dobRaw), exp: fmtExp(expRaw),
+      sex: sexCh==='M'?'ذكر':(sexCh==='F'?'أنثى':''),
+      dobRaw, expRaw
+    };
+  }
+
+  function fillReview(p){
+    const set=(id,v)=>{const el=document.getElementById(id); if(el&&v) el.value=v;};
+    set('f-name',p.name);
+    set('f-nid',p.nationalId);
+    set('f-fam',p.familyNo||'(يُقرأ من الشريحة)');
+    set('f-dob',p.dob);
+    set('f-sex',p.sex);
+    set('f-exp',p.exp);
   }
 
   // ---- NFC reading (Web NFC — Android/Chrome over HTTPS) ----
@@ -632,9 +820,9 @@
     try{
       const reader=new NDEFReader();
       await reader.scan();
-      toast('جاري الانتظار… قرّب البطاقة الوطنية');
+      toast('جاري الانتظار… قرّب البطاقة الوطنية خلف الهاتف');
       reader.onreading=(ev)=>{
-        // ملاحظة: البطاقات الإلكترونية (ICAO eMRTD) تحتاج APDU/PACE وليست NDEF؛
+        // ملاحظة: البطاقة الإلكترونية (ICAO eMRTD) تحتاج APDU/PACE وليست NDEF؛
         // في تطبيق أندرويد الأصلي استخدم IsoDep + مكتبة jMRTD بعد اشتقاق المفتاح من MRZ.
         toast('تم استشعار البطاقة ✓ — أكمل القراءة عبر طبقة APDU في التطبيق الأصلي');
         sendToServer({serial:ev.serialNumber});
