@@ -781,6 +781,7 @@
         if(mrz||fam){
           if(mrz){
             setVal('f-dob',mrz.dob); setVal('f-exp',mrz.exp); setVal('f-sex',mrz.sex);
+            if(mrz.nationalId) setVal('f-nid',mrz.nationalId);
             if(mrz.docNumber) console.log('MRZ key seed →',{doc:mrz.docNumber,dob:mrz.dobRaw,exp:mrz.expRaw});
           }
           if(fam) setVal('f-fam',fam);
@@ -854,11 +855,13 @@
     else { l1=cand[0]; l2=cand[1]||''; }
     const dobRaw=num(l2.slice(0,6)), expRaw=num(l2.slice(8,14)), sexCh=l2.slice(7,8);
     const docNumber=(l1||'').slice(5,14).replace(/</g,'');
+    const opt1=(l1||'').slice(15,30).replace(/</g,'');          // الرقم الوطني مضمّن هنا
     if(!/^\d{6}$/.test(dobRaw) && !/^\d{6}$/.test(expRaw) && !docNumber) return null;
     const fmtB=r=>{ if(!/^\d{6}$/.test(r))return ''; const yy=+r.slice(0,2); const year=yy<=(new Date().getFullYear()%100)+1?2000+yy:1900+yy; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+year; };
     const fmtE=r=>{ if(!/^\d{6}$/.test(r))return ''; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+(2000+ +r.slice(0,2)); };
     return {
       docNumber,
+      nationalId: /^\d{8,}$/.test(opt1)? opt1 : '',
       dob: fmtB(dobRaw), exp: fmtE(expRaw),
       sex: sexCh==='M'?'ذكر':(sexCh==='F'?'أنثى':''),
       dobRaw, expRaw
@@ -878,9 +881,12 @@
     let sex=''; if(/[أا]نثى/.test(text)) sex='أنثى'; else if(/ذكر/.test(text)) sex='ذكر';
     const nidM=text.replace(/[^0-9\n ]/g,' ').match(/\b\d{11,12}\b/);
     const fam=extractFamily(text);
-    const stop=['جمهورية','العراق','بطاقة','البطاقة','الوطنية','هوية','الهوية','الاسم','اللقب','الأب','الاب','الجد','الجنس','الرقم','الوطني','العائلي','تاريخ','الميلاد','محل','الولادة','مديرية','الجنسية','المعلومات','المدنية','ذكر','انثى','أنثى','صورة'];
+    const stop=['جمهورية','العراق','بطاقة','البطاقة','الوطنية','هوية','الهوية','الاسم','اللقب','الأب','الاب','الجد','الأم','الام','الجنس','الرقم','الوطني','العائلي','تاريخ','الميلاد','محل','الولادة','مديرية','الجنسية','العامة','المعلومات','المدنية','ذكر','انثى','أنثى','صورة','فصيلة','الدم',
+      // تسميات كردية على البطاقة
+      'كؤمارى','كوماري','عيراق','وزارة','الداخلية','وەزارەتى','ناوخؤ','ناوخو','بەڕێوەبەرایەتى','گشتى','ڕەگەزنامە','كارتى','نيشتمانى','ناو','باوك','باپير','بابير','نازناو','دايك','ردگەز','گروپى','خوین','خوێن'];
     const words=(text.match(/[؀-ۿ]{2,}/g)||[]).filter(w=>!stop.includes(w));
-    const name=words.slice(0,4).join(' ');
+    // الاسم الكامل = الاسم + الأب + الجد (أول ٣ كلمات بعد استبعاد التسميات)
+    const name=words.slice(0,3).join(' ');
     return {sex, nid:nidM?nidM[0]:'', fam, name};
   }
 
