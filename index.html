@@ -688,12 +688,6 @@
     clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3200);
   }
 
-  // fill MRZ character bars
-  (function(){
-    const box=document.getElementById('mrzchars');
-    for(let r=0;r<2;r++) for(let i=0;i<18;i++){const b=document.createElement('i');box.appendChild(b);}
-  })();
-
   // ---- Tabs ----
   function switchTab(which){
     document.getElementById('tab-img').classList.toggle('active',which==='img');
@@ -866,6 +860,8 @@
       await w.setParameters(params);
       return w;
     })();
+    // عند الفشل نمسح النسخة المخزنة حتى تنجح المحاولة التالية دون تحديث الصفحة
+    _workers[lang].catch(()=>{ delete _workers[lang]; });
     return _workers[lang];
   }
   function warmOCR(lang){ getOCRWorker(lang).catch(()=>{}); }
@@ -887,15 +883,79 @@
     const url=URL.createObjectURL(file);
     const img=new Image();
     img.onload=()=>{
-      const maxW=1700, sc=Math.min(1, maxW/img.width);
-      const cv=document.createElement('canvas');
-      cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
-      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-      setFace(side, cv);
+      // نحدّ الضلع الأطول (لا العرض فقط) ونحافظ على دقة كافية لقراءة الأسطر
+      const sc=Math.min(1, 2600/Math.max(img.naturalWidth,img.naturalHeight));
+      setFace(side, drawRegion(img, 0, 1, img.naturalWidth*sc, 0));
       URL.revokeObjectURL(url);
     };
     img.onerror=()=>{toast('تعذّر فتح هذه الصورة — جرّب صيغة JPG/PNG');URL.revokeObjectURL(url);};
     img.src=url;
+  }
+
+  // قص شريط أفقي (من y0 إلى y1 كنسبة) بعرض مطلوب، مع تدوير اختياري
+  function drawRegion(src, y0, y1, outW, rot){
+    const W=src.naturalWidth||src.width, H=src.naturalHeight||src.height;
+    let base=src;
+    if(rot){
+      base=document.createElement('canvas');
+      const side=rot%180!==0;
+      base.width=side?H:W; base.height=side?W:H;
+      const r=base.getContext('2d');
+      r.translate(base.width/2,base.height/2); r.rotate(rot*Math.PI/180); r.drawImage(src,-W/2,-H/2);
+    }
+    const bw=base.naturalWidth||base.width, bh=base.naturalHeight||base.height;
+    const sh=bh*(y1-y0);
+    const cv=document.createElement('canvas');
+    cv.width=Math.round(outW); cv.height=Math.round(sh*outW/bw);
+    const c=cv.getContext('2d');
+    c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height);
+    c.drawImage(base,0,bh*y0,bw,sh,0,0,cv.width,cv.height);
+    return cv;
+  }
+
+  // رمادي مع تمديد التباين حسب إضاءة الصورة نفسها (أنسب لصور المعرض من العتبة الثابتة)
+  function enhance(cv){
+    const c=cv.getContext('2d');
+    const im=c.getImageData(0,0,cv.width,cv.height), d=im.data;
+    const hist=new Array(256).fill(0);
+    for(let i=0;i<d.length;i+=4){ const g=Math.round(0.3*d[i]+0.59*d[i+1]+0.11*d[i+2]); d[i]=g; hist[g]++; }
+    const n=d.length/4;
+    let lo=0,hi=255,acc=0;
+    while(lo<255&&(acc+=hist[lo])<n*0.02) lo++;
+    acc=0; while(hi>0&&(acc+=hist[hi])<n*0.05) hi--;
+    const range=Math.max(1,hi-lo);
+    for(let i=0;i<d.length;i+=4){ const g=(d[i]-lo)*255/range; d[i]=d[i+1]=d[i+2]=g; }
+    c.putImageData(im,0,0);
+    return cv;
+  }
+
+  // قراءة ظهر البطاقة بعدة محاولات (قص/تحسين/تدوير) حتى تنجح
+  async function readBack(src, worker, setMsg){
+    const bands=[[0,1],[0.5,1],[0.3,0.8]];
+    const tries=[];
+    for(const rot of [0,90,270,180]){
+      for(const [y0,y1] of bands) tries.push({rot,y0,y1,mode:'enhance'});
+      tries.push({rot,y0:0,y1:1,mode:'threshold'});
+    }
+    let mrz=null, fam='', rot=0, score=0;
+    const start=Date.now();
+    for(let i=0;i<tries.length;i++){
+      if(Date.now()-start>75000) break;
+      const t=tries[i];
+      setMsg('قراءة ظهر البطاقة… (محاولة '+(i+1)+')');
+      const cv=drawRegion(src,t.y0,t.y1,2000,t.rot);
+      (t.mode==='threshold'?preprocess:enhance)(cv);
+      const {data}=await withTimeout(worker.recognize(cv), 40000, 'قراءة الظهر');
+      const text=data.text||'';
+      const m=parseMRZ(text), f=extractFamily(text);
+      if(f&&!fam) fam=f;
+      const sc=m?m.score:0;
+      if(sc>score){ mrz=m; score=sc; rot=t.rot; }
+      if(score>=4&&fam) break;
+      // التواريخ مؤكدة: نكمل محاولات نفس الاتجاه فقط بحثًا عن الرقم العائلي
+      if(score>=4&&(!tries[i+1]||tries[i+1].rot!==t.rot)) break;
+    }
+    return {mrz,fam,rot};
   }
 
   // مهلة زمنية حتى لا تتجمّد العملية عند تحميل محرك اللغة
@@ -911,26 +971,21 @@
     document.getElementById('busyTxt').textContent='جارٍ استخراج البيانات…';
     busy.classList.add('on');
 
-    let mrz=null, famBack='', f={};
+    let mrz=null, famBack='', f={}, rot=0, engineError='';
 
     // 1) الظهر (MRZ + الرقم العائلي) — إنجليزي، سريع وموثوق
     try{
-      set('قراءة ظهر البطاقة…');
-      const prep=document.createElement('canvas');
-      prep.width=faces.back.width; prep.height=faces.back.height;
-      prep.getContext('2d').drawImage(faces.back,0,0);
-      preprocess(prep);
-      const worker=await withTimeout(getOCRWorker('eng'), 40000, 'تحميل المحرك');
-      const back=await withTimeout(worker.recognize(prep), 40000, 'قراءة الظهر');
-      mrz=parseMRZ(back.data.text||'');
-      famBack=extractFamily(back.data.text||'');
-    }catch(e){ console.warn('back ocr:',e); }
+      set('تهيئة محرك القراءة…');
+      const worker=await withTimeout(getOCRWorker('eng'), 60000, 'تحميل المحرك');
+      ({mrz,fam:famBack,rot}=await readBack(faces.back, worker, set));
+    }catch(e){ console.warn('back ocr:',e); engineError=e.message||String(e); }
 
     // 2) الوجه الأمامي (الاسم) — عربي، أفضل جهد وقد يتأخّر تحميله
     try{
       set('قراءة الوجه الأمامي (قد يستغرق لحظات أول مرة)…');
       const worker=await withTimeout(getOCRWorker('ara+eng'), 90000, 'تحميل محرك العربية');
-      const front=await withTimeout(worker.recognize(faces.front), 60000, 'قراءة الوجه');
+      const cv=enhance(drawRegion(faces.front,0,1,1800,rot));
+      const front=await withTimeout(worker.recognize(cv), 60000, 'قراءة الوجه');
       f=parseFront(front.data.text||'');
     }catch(e){ console.warn('front ocr:',e); toast('تعذّرت قراءة الاسم تلقائيًا — أدخله يدويًا'); }
 
@@ -946,7 +1001,7 @@
 
     busy.classList.remove('on');
     const got=[f.name,nid,fam,mrz&&mrz.dob].filter(Boolean).length;
-    if(got===0){ toast('لم أتمكن من قراءة البيانات — جرّب صورًا أوضح أو أدخل الحقول يدويًا'); }
+    if(got===0){ toast(engineError ? 'تعذّرت القراءة: '+engineError : 'لم أتمكن من قراءة البيانات — جرّب صورًا أوضح أو أدخل الحقول يدويًا'); }
     go('s4');
     if(got>0) toast(got>=3 ? 'تم استخراج البيانات ✓ راجع وصحّح عند الحاجة' : 'استخراج جزئي — أكمل الحقول الناقصة يدويًا');
   }
@@ -959,38 +1014,49 @@
     _tess=new Promise((res,rej)=>{
       const s=document.createElement('script');
       s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-      s.onload=res; s.onerror=()=>rej(new Error('تعذّر تحميل محرك OCR (تحقق من الإنترنت)'));
+      s.onload=res; s.onerror=()=>{_tess=null;s.remove();rej(new Error('تعذّر تحميل محرك OCR (تحقق من الإنترنت)'));};
       document.head.appendChild(s);
     });
     return _tess;
   }
 
-  // ---- تحليل MRZ (نمط TD1: 3 أسطر × 30) — يحافظ على ترتيب الأسطر ----
+  // ---- تحليل MRZ (نمط TD1: 3 أسطر × 30) — يتسامح مع ضياع رموز '<' ----
+  function mrzCheck(str, digit){
+    let sum=0;
+    for(let i=0;i<str.length;i++){
+      const ch=str[i];
+      const v=/\d/.test(ch)?+ch:(/[A-Z]/.test(ch)?ch.charCodeAt(0)-55:0);
+      sum+=v*[7,3,1][i%3];
+    }
+    return String(sum%10)===digit;
+  }
   function parseMRZ(text){
-    // أسطر MRZ تحوي '<' وطولها ~30؛ نستبعد السطر المطبوع (أرقام بلا '<')
-    let cand=text.toUpperCase().split(/\r?\n/)
-      .map(l=>l.replace(/\s/g,'').replace(/[^A-Z0-9<]/g,''))
-      .filter(l=>l.includes('<') && l.length>=24)
-      .map(l=>(l+'<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<').slice(0,30));
-    if(!cand.length) return null;
-    const num=s=>s.replace(/O/g,'0').replace(/[^0-9]/g,'');
-    // سطر التواريخ والجنس: 6 أرقام + تحقق + M/F
-    let l2=cand.find(l=>/^[0-9O]{6}[0-9O<][MF<]/.test(l));
-    let l1;
-    if(l2){ const i=cand.indexOf(l2); l1=cand[i-1]||cand.find(l=>l!==l2)||''; }
-    else { l1=cand[0]; l2=cand[1]||''; }
-    const dobRaw=num(l2.slice(0,6)), expRaw=num(l2.slice(8,14)), sexCh=l2.slice(7,8);
-    const docNumber=(l1||'').slice(5,14).replace(/</g,'');
-    const opt1=(l1||'').slice(15,30).replace(/</g,'');          // الرقم الوطني مضمّن هنا
-    if(!/^\d{6}$/.test(dobRaw) && !/^\d{6}$/.test(expRaw) && !docNumber) return null;
-    const fmtB=r=>{ if(!/^\d{6}$/.test(r))return ''; const yy=+r.slice(0,2); const year=yy<=(new Date().getFullYear()%100)+1?2000+yy:1900+yy; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+year; };
-    const fmtE=r=>{ if(!/^\d{6}$/.test(r))return ''; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+(2000+ +r.slice(0,2)); };
+    const lines=text.toUpperCase().split(/\r?\n/)
+      .map(l=>l.replace(/«/g,'<<').replace(/[^A-Z0-9<]/g,''))
+      .filter(l=>l.length>=15);
+    const num=s=>s.replace(/[OQD]/g,'0').replace(/I/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8');
+    const D='[0-9OQDIZSB]';
+    const re2=new RegExp('('+D+'{6})('+D+')([MF<])('+D+'{6})('+D+')');
+    let i2=-1, m2=null;
+    for(let i=0;i<lines.length&&!m2;i++){ m2=lines[i].match(re2); if(m2) i2=i; }
+    const i1=lines.findIndex(l=>/^[I1][A-Z<]IRQ/.test(l));
+    const l1=i1>=0?lines[i1]:(i2>0?lines[i2-1]:'');
+    if(!m2 && i1<0) return null;
+    const dobRaw=m2?num(m2[1]):'', expRaw=m2?num(m2[4]):'', sexCh=m2?m2[3]:'';
+    const dobOk=!!m2&&mrzCheck(dobRaw,num(m2[2])), expOk=!!m2&&mrzCheck(expRaw,num(m2[5]));
+    const docNumber=l1.slice(5,14).replace(/</g,'');
+    const opt1=num(l1.slice(15,30).replace(/</g,''));          // الرقم الوطني مضمّن هنا
+    const valid=r=>/^\d{6}$/.test(r)&&+r.slice(2,4)>=1&&+r.slice(2,4)<=12&&+r.slice(4,6)>=1&&+r.slice(4,6)<=31;
+    const fmtB=r=>{ if(!valid(r))return ''; const yy=+r.slice(0,2); const year=yy<=(new Date().getFullYear()%100)?2000+yy:1900+yy; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+year; };
+    const fmtE=r=>{ if(!valid(r))return ''; return r.slice(4,6)+'/'+r.slice(2,4)+'/'+(2000+ +r.slice(0,2)); };
+    const nationalId=/^\d{12}$/.test(opt1)? opt1 : '';
+    const dob=fmtB(dobRaw), exp=fmtE(expRaw);
+    if(!dob&&!exp&&!nationalId) return null;
     return {
-      docNumber,
-      nationalId: /^\d{8,}$/.test(opt1)? opt1 : '',
-      dob: fmtB(dobRaw), exp: fmtE(expRaw),
+      docNumber, nationalId, dob, exp,
       sex: sexCh==='M'?'ذكر':(sexCh==='F'?'أنثى':''),
-      dobRaw, expRaw
+      dobRaw, expRaw,
+      score: (dob?1:0)+(exp?1:0)+(dobOk&&dob?1:0)+(expOk&&exp?1:0)+(nationalId?0.5:0)
     };
   }
 
