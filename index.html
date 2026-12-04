@@ -259,6 +259,19 @@
   .cam-proc b{font-size:17px;font-weight:800}
   .cam-proc span{font-size:13px;color:#9fb2cc}
 
+  /* ---------- Two upload slots ---------- */
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 18px}
+  .slot{position:relative;background:var(--white);border:2px dashed var(--line);border-radius:18px;padding:18px 12px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;transition:.15s;overflow:hidden}
+  .slot:active{transform:scale(.98)}
+  .slot.done{border-style:solid;border-color:var(--green);background:#f4fbf6}
+  .slot-ic{width:48px;height:48px;border-radius:13px;background:#eef2f8;color:var(--navy-700);display:grid;place-items:center}
+  .slot-ic svg{width:26px;height:26px}
+  .slot b{font-size:15px;font-weight:800;color:var(--ink)}
+  .slot-st{font-size:11.5px;color:var(--muted);font-weight:700}
+  .slot-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92}
+  .slot.done .slot-thumb{display:block}
+  .slot-check{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+
   .hidden{display:none !important}
   /* NFC reading sheet */
   .nfc-anim{width:120px;height:120px;margin:10px auto 18px;position:relative;display:grid;place-items:center}
@@ -425,40 +438,31 @@
 
       <!-- Tab: MRZ image -->
       <div id="pane-img">
-        <h2 class="scan-h">امسح شريط <b>MRZ</b> في بطاقتك</h2>
-        <p class="scan-p">وجّه الكاميرا نحو الأسطر المطبوعة في أسفل ظهر البطاقة الوطنية. تُستخدم لفتح شريحة NFC.</p>
+        <h2 class="scan-h">ارفع <b>وجهي</b> البطاقة</h2>
+        <p class="scan-p">أضف صورة الوجه الأمامي وصورة الظهر معًا، ثم اضغط «بدء الاستخراج» لقراءة كل البيانات.</p>
 
-        <div class="scan-frame">
-          <div class="card-illu">
-            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-            <div class="idcard">
-              <div class="ln l"></div><div class="ln m"></div><div class="ln s"></div><div class="ln m"></div>
-              <div class="mrz-strip">
-                <div class="scanline"></div>
-                <div class="mrz-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              </div>
-              <div class="mrz-chars" id="mrzchars"></div>
-            </div>
-          </div>
+        <div class="slots">
+          <button class="slot" id="slot-front" onclick="pickFace('front')">
+            <div class="slot-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="9.5" cy="10" r="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M5 18c1.2-2.4 3-3.5 4.5-3.5S12.8 15.6 14 18M14 8h4M14 12h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+            <b>الوجه الأمامي</b><span class="slot-st" id="st-front">الاسم والجنس</span>
+            <img class="slot-thumb hidden" id="th-front">
+            <span class="slot-check hidden" id="ck-front">✓</span>
+          </button>
+          <button class="slot" id="slot-back" onclick="pickFace('back')">
+            <div class="slot-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="11" width="12" height="2.4" rx="1" fill="currentColor"/><path d="M6 15h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            <b>ظهر البطاقة</b><span class="slot-st" id="st-back">الميلاد/النفاذ/العائلي</span>
+            <img class="slot-thumb hidden" id="th-back">
+            <span class="slot-check hidden" id="ck-back">✓</span>
+          </button>
         </div>
+        <input id="upFront" type="file" accept="image/*" class="hidden" onchange="onFacePicked(this,'front')">
+        <input id="upBack" type="file" accept="image/*" class="hidden" onchange="onFacePicked(this,'back')">
 
-        <button class="btn btn-primary" onclick="openCamera()">
-          <svg viewBox="0 0 24 24" fill="none" style="width:22px"><rect x="3" y="7" width="18" height="13" rx="2" stroke="#d4a24a" stroke-width="1.8"/><circle cx="12" cy="13" r="3.4" stroke="#d4a24a" stroke-width="1.8"/><path d="M8 7l1.5-2h5L16 7" stroke="#d4a24a" stroke-width="1.8"/></svg>
-          فتح الكاميرا
+        <button class="btn btn-primary" id="extractBtn" disabled style="opacity:.5;margin-top:4px" onclick="extractBoth()">
+          <svg viewBox="0 0 24 24" fill="none" style="width:22px"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3" stroke="#d4a24a" stroke-width="1.8" stroke-linecap="round"/><rect x="8" y="9" width="8" height="6" rx="1" stroke="#d4a24a" stroke-width="1.8"/></svg>
+          بدء الاستخراج
         </button>
-        <button class="btn" style="background:transparent;border:2px dashed var(--line);color:#44566f;margin-top:10px" onclick="document.getElementById('upBack').click();warmOCR('eng')">
-          <svg viewBox="0 0 24 24" fill="none" style="width:22px"><path d="M12 16V4m0 0 4 4m-4-4-4 4" stroke="#44566f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="#44566f" stroke-width="1.8" stroke-linecap="round"/></svg>
-          رفع ظهر البطاقة (الميلاد/النفاذ/العائلي)
-        </button>
-        <input id="upBack" type="file" accept="image/*" class="hidden" onchange="handleUpload(this,'back')">
-
-        <button class="btn" style="background:transparent;border:2px dashed var(--gold);color:#9a6b12;margin-top:10px" onclick="document.getElementById('upFront').click();warmOCR('ara+eng')">
-          <svg viewBox="0 0 24 24" fill="none" style="width:22px"><rect x="4" y="4" width="16" height="16" rx="3" stroke="#b07d1e" stroke-width="1.8"/><circle cx="9.5" cy="10" r="2.2" stroke="#b07d1e" stroke-width="1.8"/><path d="M5 18c1.2-2.4 3-3.5 4.5-3.5S12.8 15.6 14 18M14 8h4M14 12h3" stroke="#b07d1e" stroke-width="1.8" stroke-linecap="round"/></svg>
-          رفع الوجه الأمامي (الاسم/الجنس/الرقم)
-        </button>
-        <input id="upFront" type="file" accept="image/*" class="hidden" onchange="handleUpload(this,'front')">
-
-        <div class="scan-foot">لا يتم حفظ صورة البطاقة، وتُعالَج محليًا لاستخراج الحقول فقط.</div>
+        <div class="scan-foot">تُعالَج الصورتان على جهازك لاستخراج الحقول فقط، ولا يتم حفظ صور البطاقة.</div>
       </div>
 
       <!-- Tab: NFC reading -->
@@ -824,6 +828,87 @@
     return _workers[lang];
   }
   function warmOCR(lang){ getOCRWorker(lang).catch(()=>{}); }
+
+  // =========================================================
+  //  رفع الوجهين معًا ثم استخراج موحّد
+  // =========================================================
+  const faces={front:null, back:null};   // canvas لكل وجه
+
+  function pickFace(side){
+    warmOCR(side==='front'?'ara+eng':'eng');
+    document.getElementById(side==='front'?'upFront':'upBack').click();
+  }
+
+  function onFacePicked(input, side){
+    const file=input.files&&input.files[0];
+    input.value='';
+    if(!file) return;
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      const maxW=1700, sc=Math.min(1, maxW/img.width);
+      const cv=document.createElement('canvas');
+      cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      faces[side]=cv;
+      // معاينة مصغّرة + علامة ✓
+      const th=document.getElementById('th-'+side);
+      th.src=cv.toDataURL('image/jpeg',0.6); th.classList.remove('hidden');
+      document.getElementById('ck-'+side).classList.remove('hidden');
+      document.getElementById('slot-'+side).classList.add('done');
+      document.getElementById('st-'+side).textContent='تم اختيارها';
+      URL.revokeObjectURL(url);
+      // تفعيل زر الاستخراج عند توفّر الوجهين
+      const ready=faces.front&&faces.back;
+      const btn=document.getElementById('extractBtn');
+      btn.disabled=!ready; btn.style.opacity=ready?1:.5;
+    };
+    img.onerror=()=>{toast('تعذّر فتح الصورة');URL.revokeObjectURL(url);};
+    img.src=url;
+  }
+
+  // استخراج موحّد من الوجهين
+  async function extractBoth(){
+    if(!(faces.front&&faces.back)){toast('ارفع صورتي الوجهين أولًا');return;}
+    const busy=document.getElementById('busy');
+    const set=m=>{document.getElementById('busySub').textContent=m;};
+    document.getElementById('busyTxt').textContent='جارٍ استخراج البيانات…';
+    busy.classList.add('on');
+    try{
+      // 1) الظهر (MRZ + الرقم العائلي المطبوع)
+      set('قراءة ظهر البطاقة…');
+      const prep=document.createElement('canvas');
+      prep.width=faces.back.width; prep.height=faces.back.height;
+      prep.getContext('2d').drawImage(faces.back,0,0);
+      preprocess(prep);
+      const back=await (await getOCRWorker('eng')).recognize(prep);
+      const mrz=parseMRZ(back.data.text||'');
+      const famBack=extractFamily(back.data.text||'');
+
+      // 2) الوجه الأمامي (الاسم + تأكيد الجنس/الرقم)
+      set('قراءة الوجه الأمامي…');
+      const front=await (await getOCRWorker('ara+eng')).recognize(faces.front);
+      const f=parseFront(front.data.text||'');
+
+      // 3) الدمج: الأدق من كل وجه
+      const nid = (mrz&&mrz.nationalId) || f.nid || '';
+      const fam = famBack || f.fam || '';
+      const sex = (mrz&&mrz.sex) || f.sex || '';
+      setVal('f-name', f.name);
+      setVal('f-nid', nid);
+      setVal('f-fam', fam);
+      if(mrz){ setVal('f-dob',mrz.dob); setVal('f-exp',mrz.exp); }
+      setVal('f-sex', sex);
+
+      busy.classList.remove('on');
+      go('s4');
+      const okCount=[f.name,nid,fam,mrz&&mrz.dob].filter(Boolean).length;
+      toast(okCount>=3 ? 'تم استخراج البيانات ✓ راجع وصحّح عند الحاجة' : 'استخراج جزئي — راجع وأكمل الحقول يدويًا');
+    }catch(e){
+      busy.classList.remove('on');
+      toast('خطأ في المعالجة: '+(e.message||e));
+    }
+  }
 
   // تحميل Tesseract مرة واحدة
   let _tess=null;
