@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1b33">
+<title>مبادرة وطن — لوحة التحكم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-900:#081428;--navy-800:#0b1b33;--navy-700:#102544;--navy-600:#16315a;
+    --gold:#d4a24a;--gold-soft:#e3b86b;
+    --green:#1f8a4c;--green-l:#e9f6ee;
+    --amber:#e2962b;--amber-l:#fdf3e2;
+    --red:#c8102e;--red-l:#fdecef;
+    --blue:#2f6fed;--blue-l:#eaf1fe;
+    --ink:#0f2038;--muted:#6b7c93;--line:#e7ecf3;--bg:#f3f5f9;--white:#fff;
+    --shadow:0 8px 24px rgba(13,30,58,.07);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Tajawal",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  .layout{display:grid;grid-template-columns:258px 1fr;min-height:100vh}
+
+  /* ---------- Sidebar ---------- */
+  .side{
+    background:linear-gradient(185deg,var(--navy-700),var(--navy-900));
+    color:#cdd9ea;padding:18px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:8px 8px 18px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+  .brand .lg{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex-shrink:0}
+  .brand .lg svg{width:32px;height:32px}
+  .brand b{display:block;color:#fff;font-size:17px;font-weight:900;line-height:1.2}
+  .brand span{font-size:11px;color:#8ea2bd;font-weight:600}
+  .nav-group{font-size:11px;color:#6f84a3;font-weight:800;margin:16px 10px 8px;letter-spacing:.5px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:12px 12px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:3px;color:#b7c6dc;transition:.15s}
+  .nav-item svg{width:20px;height:20px;flex-shrink:0}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-item.active{background:linear-gradient(90deg,rgba(212,162,74,.22),rgba(212,162,74,.05));color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
+  .nav-item.active svg{color:var(--gold-soft)}
+  .side-foot{margin-top:18px;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12.5px;line-height:1.7;color:#9fb2cc}
+
+  /* ---------- Topbar ---------- */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .topbar{
+    background:var(--white);border-bottom:1px solid var(--line);padding:14px 24px;
+    display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20;
+  }
+  .menu-btn{display:none;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;place-items:center}
+  .menu-btn svg{width:22px;height:22px}
+  .topbar h1{font-size:20px;font-weight:900;margin:0;flex:1}
+  .topbar .accent{height:30px;width:4px;border-radius:3px;background:var(--gold);display:inline-block}
+  .search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 13px;width:260px}
+  .search svg{width:18px;height:18px;color:var(--muted)}
+  .search input{border:none;outline:none;background:transparent;font-family:inherit;font-size:14px;width:100%;color:var(--ink)}
+  .user-chip{display:flex;align-items:center;gap:10px}
+  .user-chip .av{width:40px;height:40px;border-radius:50%;background:var(--navy-700);color:#fff;display:grid;place-items:center;font-weight:800}
+  .user-chip .nm{font-size:13.5px;font-weight:800;line-height:1.2}
+  .user-chip .rl{font-size:11.5px;color:var(--muted);font-weight:600}
+
+  .content{padding:22px 24px 40px}
+  .view{display:none}.view.on{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- KPI cards ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .kpi{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px}
+  .kpi .ic svg{width:23px;height:23px}
+  .kpi .lbl{font-size:13.5px;color:var(--muted);font-weight:700}
+  .kpi .val{font-size:27px;font-weight:900;margin:4px 0 2px;letter-spacing:.3px}
+  .kpi .delta{font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+  .kpi .delta.up{color:var(--green)}.kpi .delta.down{color:var(--red)}
+  .i-blue{background:var(--blue-l);color:var(--blue)}
+  .i-amber{background:var(--amber-l);color:var(--amber)}
+  .i-green{background:var(--green-l);color:var(--green)}
+  .i-gold{background:#f7edd8;color:#b07d1e}
+
+  /* ---------- Panels / charts ---------- */
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px}
+  .grid2b{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;margin-top:16px}
+  .panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .panel-h h3{margin:0;font-size:17px;font-weight:900}
+  .panel-h .sub{font-size:12.5px;color:var(--muted);font-weight:600}
+  .pill-tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:10px}
+  .pill-tabs button{border:none;background:transparent;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer}
+  .pill-tabs button.on{background:var(--white);color:var(--navy-800);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+
+  /* line chart */
+  .linewrap{position:relative}
+  .line-svg{width:100%;height:210px;display:block}
+  .line-x{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px;color:var(--muted);font-weight:700}
+
+  /* donut */
+  .donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
+  .donut{position:relative;width:170px;height:170px;flex-shrink:0}
+  .donut svg{transform:rotate(-90deg)}
+  .donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .donut .mid b{font-size:26px;font-weight:900;display:block}
+  .donut .mid span{font-size:12px;color:var(--muted);font-weight:700}
+  .legend{display:flex;flex-direction:column;gap:12px}
+  .legend .row{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700}
+  .legend .dot{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+  .legend .row b{margin-right:auto;font-weight:900}
+
+  /* governorate bars */
+  .gbars{display:flex;flex-direction:column;gap:14px}
+  .gbar .top{display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;margin-bottom:6px}
+  .gbar .top span{color:var(--muted);font-weight:700}
+  .gtrack{height:10px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .gfill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--navy-600),var(--gold))}
+
+  /* progress distribution */
+  .dist{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .dist .big{font-size:34px;font-weight:900}
+  .dist .of{color:var(--muted);font-weight:700;font-size:15px}
+  .distbar{height:14px;background:var(--bg);border-radius:8px;overflow:hidden;margin-top:14px}
+  .distbar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#4cb878);border-radius:8px}
+
+  /* ---------- Table ---------- */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 16px;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--muted);cursor:pointer}
+  .chip.on{background:var(--navy-800);color:#fff;border-color:var(--navy-800)}
+  .tbl-wrap{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:right;font-size:12.5px;color:var(--muted);font-weight:800;padding:14px 16px;background:#fafbfd;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:14px 16px;font-size:13.5px;font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafcff}
+  .fam{font-weight:900;color:var(--navy-800);direction:ltr;display:inline-block}
+  .mono{direction:ltr;font-weight:700;color:#54657d}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:5px 11px;border-radius:20px}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%}
+  .b-pending{background:var(--amber-l);color:#9a6b12}.b-pending::before{background:var(--amber)}
+  .b-approved{background:var(--green-l);color:var(--green)}.b-approved::before{background:var(--green)}
+  .b-rejected{background:var(--red-l);color:var(--red)}.b-rejected::before{background:var(--red)}
+  .act{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--muted)}
+  .act svg{width:16px;height:16px}
+  .tbl-foot{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font-size:13px;color:var(--muted);font-weight:700}
+  .pager{display:flex;gap:6px}
+  .pager button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:800;cursor:pointer;color:var(--ink)}
+  .pager button.on{background:var(--navy-800);color:#fff;border-color:var(--navy-800)}
+
+  .placeholder{text-align:center;padding:70px 20px;color:var(--muted)}
+  .placeholder svg{width:54px;height:54px;color:#c3cfde;margin-bottom:14px}
+  .placeholder h3{color:var(--ink);font-size:19px;margin:0 0 6px}
+
+  .overlay{display:none;position:fixed;inset:0;background:rgba(8,20,40,.5);z-index:40}
+
+  @media(max-width:1050px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid2b{grid-template-columns:1fr}}
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .side{position:fixed;right:0;top:0;width:258px;z-index:50;transform:translateX(100%);transition:.25s}
+    .side.open{transform:none}
+    .menu-btn{display:grid}
+    .search{display:none}
+    .overlay.show{display:block}
+  }
+  @media(max-width:560px){.kpis{grid-template-columns:1fr}.content{padding:16px}.topbar{padding:12px 16px}.user-chip .meta{display:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="lg"><svg viewBox="0 0 48 48" fill="none"><path d="M24 6 8 16v4l16-9 16 9v-4L24 6Z" fill="#1f8a4c"/><path d="M12 22v16h6V28h4v10h6V22l-11-6-11 6Z" fill="#13713d"/><path d="M30 20l10 6v12h-6V26l-4-2v-4Z" fill="#1f8a4c"/></svg></div>
+      <div><b>مبادرة وطن</b><span>لوحة التحكم</span></div>
+    </div>
+
+    <div class="nav-group">الرئيسية</div>
+    <div class="nav-item active" data-view="overview" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3" width="8" height="5" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="11" width="8" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="8" height="7" rx="2" stroke="currentColor" stroke-width="1.8"/></svg> نظرة عامة</div>
+    <div class="nav-item" data-view="apps" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3h10l4 4v14H5V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> الطلبات <span style="margin-right:auto;background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:12px">102k</span></div>
+    <div class="nav-item" data-view="families" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="9" r="2.3" stroke="currentColor" stroke-width="1.8"/></svg> العائلات</div>
+    <div class="nav-item" data-view="dist" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><path d="M3 21V9l9-6 9 6v12H3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 21v-6h6v6" stroke="currentColor" stroke-width="1.8"/></svg> التوزيع السكني</div>
+    <div class="nav-item" data-view="gov" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21c5-4.5 8-8 8-11a8 8 0 1 0-16 0c0 3 3 6.5 8 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg> المحافظات</div>
+
+    <div class="nav-group">النظام</div>
+    <div class="nav-item" data-view="reports" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> التقارير</div>
+    <div class="nav-item" data-view="settings" onclick="nav(this)"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.3 1a7 7 0 0 0-1.7-1l-.3-2.5h-4l-.3 2.5a7 7 0 0 0-1.7 1l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7 7 0 0 0 1.7-1l2.3 1 2-3.5-2-1.5c.1-.3.1-.7.1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg> الإعدادات</div>
+
+    <div class="side-foot">المركز الوطني للتحول الرقمي · رئاسة مجلس الوزراء<br>البيانات محدّثة لحظيًا</div>
+  </aside>
+  <div class="overlay" id="overlay" onclick="closeSide()"></div>
+
+  <!-- ===== Main ===== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" onclick="openSide()"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <span class="accent"></span>
+      <h1 id="pageTitle">نظرة عامة</h1>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input placeholder="ابحث برقم عائلي أو اسم…"></div>
+      <div class="user-chip"><div class="meta" style="text-align:left"><div class="nm">مشرف النظام</div><div class="rl">صلاحيات كاملة</div></div><div class="av">و</div></div>
+    </header>
+
+    <div class="content">
+
+      <!-- ===== VIEW: OVERVIEW ===== -->
+      <section class="view on" id="v-overview">
+        <div class="kpis">
+          <div class="kpi"><div class="ic i-blue"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="9" r="2.3" stroke="currentColor" stroke-width="1.8"/></svg></div><div class="lbl">العائلات المسجّلة</div><div class="val">248,310</div><div class="delta up">▲ 4.2% هذا الأسبوع</div></div>
+          <div class="kpi"><div class="ic i-amber"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3h10l4 4v14H5V3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="lbl">الطلبات المقدّمة</div><div class="val">191,540</div><div class="delta up">▲ 6.8% هذا الأسبوع</div></div>
+          <div class="kpi"><div class="ic i-green"><svg viewBox="0 0 24 24" fill="none"><path d="M20 7 10 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="lbl">الطلبات المقبولة</div><div class="val">72,860</div><div class="delta up">▲ 2.1% هذا الأسبوع</div></div>
+          <div class="kpi"><div class="ic i-gold"><svg viewBox="0 0 24 24" fill="none"><path d="M3 21V9l9-6 9 6v12H3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><div class="lbl">القطع الموزّعة</div><div class="val">72,860</div><div class="delta up">7.3% من المليون</div></div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-h"><div><h3>التسجيلات</h3><div class="sub">آخر ٧ أيام</div></div>
+              <div class="pill-tabs"><button class="on">أسبوع</button><button>شهر</button><button>سنة</button></div></div>
+            <div class="linewrap">
+              <svg class="line-svg" id="lineSvg" viewBox="0 0 700 210" preserveAspectRatio="none"></svg>
+              <div class="line-x"><span>السبت</span><span>الأحد</span><span>الاثنين</span><span>الثلاثاء</span><span>الأربعاء</span><span>الخميس</span><span>الجمعة</span></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-h"><div><h3>حالة الطلبات</h3><div class="sub">الإجمالي 191,540</div></div></div>
+            <div class="donut-wrap">
+              <div class="donut">
+                <svg width="170" height="170" viewBox="0 0 42 42">
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#eef1f6" stroke-width="7"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#e2962b" stroke-width="7" stroke-dasharray="53 47" stroke-dashoffset="0"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#1f8a4c" stroke-width="7" stroke-dasharray="38 62" stroke-dashoffset="-53"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#c8102e" stroke-width="7" stroke-dasharray="9 91" stroke-dashoffset="-91"/>
+                </svg>
+                <div class="mid"><b>191k</b><span>طلب</span></div>
+              </div>
+              <div class="legend">
+                <div class="row"><span class="dot" style="background:#e2962b"></span> قيد المراجعة <b>102,300</b></div>
+                <div class="row"><span class="dot" style="background:#1f8a4c"></span> مقبولة <b>72,860</b></div>
+                <div class="row"><span class="dot" style="background:#c8102e"></span> مرفوضة <b>16,380</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2b">
+          <div class="panel">
+            <div class="panel-h"><div><h3>نسبة التوزيع</h3><div class="sub">من مليون قطعة</div></div></div>
+            <div class="dist"><div class="big">72,860</div><div class="of">/ 1,000,000 قطعة</div></div>
+            <div class="distbar"><i style="width:7.3%"></i></div>
+            <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12.5px;color:var(--muted);font-weight:700"><span>موزّعة 7.3%</span><span>متبقّية 927,140</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">
+              <div style="background:var(--bg);border-radius:12px;padding:14px"><div style="font-size:12.5px;color:var(--muted);font-weight:700">متوسط المعالجة</div><div style="font-size:20px;font-weight:900;margin-top:2px">٤ أيام</div></div>
+              <div style="background:var(--bg);border-radius:12px;padding:14px"><div style="font-size:12.5px;color:var(--muted);font-weight:700">نسبة القبول</div><div style="font-size:20px;font-weight:900;margin-top:2px">38%</div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-h"><div><h3>الطلبات حسب المحافظة</h3><div class="sub">أعلى ٨ محافظات</div></div></div>
+            <div class="gbars" id="gbars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW: APPLICATIONS ===== -->
+      <section class="view" id="v-apps">
+        <div class="filters">
+          <button class="chip on" data-f="all" onclick="filterTbl(this)">الكل</button>
+          <button class="chip" data-f="pending" onclick="filterTbl(this)">قيد المراجعة</button>
+          <button class="chip" data-f="approved" onclick="filterTbl(this)">مقبولة</button>
+          <button class="chip" data-f="rejected" onclick="filterTbl(this)">مرفوضة</button>
+          <div style="margin-right:auto"></div>
+          <button class="chip" style="color:var(--navy-800);border-color:var(--navy-800)">⤓ تصدير Excel</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>الرقم العائلي</th><th>مقدّم الطلب</th><th>الهاتف</th><th>المحافظة</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <div class="tbl-foot"><span id="tblCount"></span>
+            <div class="pager"><button>›</button><button class="on">1</button><button>2</button><button>3</button><button>‹</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== placeholder views ===== -->
+      <section class="view" id="v-families"></section>
+      <section class="view" id="v-dist"></section>
+      <section class="view" id="v-gov"></section>
+      <section class="view" id="v-reports"></section>
+      <section class="view" id="v-settings"></section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const TITLES={overview:'نظرة عامة',apps:'الطلبات',families:'العائلات',dist:'التوزيع السكني',gov:'المحافظات',reports:'التقارير',settings:'الإعدادات'};
+
+  // ---- sidebar nav ----
+  function nav(el){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    el.classList.add('active');
+    const v=el.dataset.view;
+    document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+    document.getElementById('v-'+v).classList.add('on');
+    document.getElementById('pageTitle').textContent=TITLES[v];
+    if(['families','dist','gov','reports','settings'].includes(v)) renderPlaceholder(v);
+    closeSide();
+    window.scrollTo({top:0});
+  }
+  function openSide(){document.getElementById('side').classList.add('open');document.getElementById('overlay').classList.add('show')}
+  function closeSide(){document.getElementById('side').classList.remove('open');document.getElementById('overlay').classList.remove('show')}
+
+  function renderPlaceholder(v){
+    const el=document.getElementById('v-'+v);
+    if(el.dataset.done) return; el.dataset.done=1;
+    el.innerHTML='<div class="panel placeholder"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 10h8M8 14h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><h3>'+TITLES[v]+'</h3><p>هذا القسم جاهز للربط ببيانات مشروعك. اطلب مني تفاصيله لتعبئته.</p></div>';
+  }
+
+  // ---- line chart ----
+  (function(){
+    const data=[1820,2140,2680,2310,2960,3420,3180];
+    const w=700,h=210,pad=14;
+    const max=Math.max(...data)*1.15, min=Math.min(...data)*0.6;
+    const x=i=>pad+i*((w-pad*2)/(data.length-1));
+    const y=v=>h-pad-((v-min)/(max-min))*(h-pad*2);
+    let d='',a='';
+    data.forEach((v,i)=>{d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' ';});
+    a='M'+x(0)+' '+h+' '+data.map((v,i)=>'L'+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ')+' L'+x(data.length-1)+' '+h+' Z';
+    const svg=document.getElementById('lineSvg');
+    svg.innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4a24a" stop-opacity=".28"/><stop offset="1" stop-color="#d4a24a" stop-opacity="0"/></linearGradient></defs>
+      <path d="${a}" fill="url(#g)"/>
+      <path d="${d}" fill="none" stroke="#102544" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      `+data.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#fff" stroke="#d4a24a" stroke-width="2.5"/>`).join('');
+  })();
+
+  // ---- governorate bars ----
+  const GOV=[['بغداد',42300],['البصرة',21800],['نينوى',19400],['ذي قار',16200],['النجف',13900],['بابل',12700],['أربيل',11100],['الأنبار',10300]];
+  (function(){
+    const max=GOV[0][1];
+    document.getElementById('gbars').innerHTML=GOV.map(g=>`
+      <div class="gbar"><div class="top"><div>${g[0]}</div><span>${g[1].toLocaleString('en')}</span></div>
+      <div class="gtrack"><div class="gfill" style="width:${(g[1]/max*100).toFixed(1)}%"></div></div></div>`).join('');
+  })();
+
+  // ---- applications table ----
+  const ROWS=[
+    ['IQ-100482','حيدر عبد الله كاظم','0770•••4218','بغداد','pending','2026-12-04'],
+    ['IQ-100479','زينب محمد جاسم','0751•••9033','البصرة','approved','2026-12-04'],
+    ['IQ-100476','علي حسن ناصر','0780•••1147','نينوى','pending','2026-12-03'],
+    ['IQ-100471','مريم صبحي خلف','0771•••6620','النجف','approved','2026-12-03'],
+    ['IQ-100468','أحمد وليد عبود','0750•••3390','ذي قار','rejected','2026-12-03'],
+    ['IQ-100463','فاطمة قاسم علي','0783•••7754','بابل','pending','2026-12-02'],
+    ['IQ-100459','مصطفى كريم داود','0772•••2081','أربيل','approved','2026-12-02'],
+    ['IQ-100455','نور الهدى سامي','0781•••5512','الأنبار','pending','2026-12-02'],
+    ['IQ-100451','يوسف عماد رشيد','0770•••8846','البصرة','rejected','2026-12-01'],
+    ['IQ-100447','رقية جبار حمزة','0752•••4409','بغداد','approved','2026-12-01'],
+  ];
+  const ST={pending:['b-pending','قيد المراجعة'],approved:['b-approved','مقبولة'],rejected:['b-rejected','مرفوضة']};
+  let curF='all';
+  function renderTbl(){
+    const rows=ROWS.filter(r=>curF==='all'||r[4]===curF);
+    document.getElementById('tbody').innerHTML=rows.map(r=>`
+      <tr><td><span class="fam">${r[0]}</span></td><td>${r[1]}</td><td class="mono">${r[2]}</td><td>${r[3]}</td>
+      <td><span class="badge ${ST[r[4]][0]}">${ST[r[4]][1]}</span></td><td class="mono">${r[5]}</td>
+      <td><span class="act" title="عرض"><svg viewBox="0 0 24 24" fill="none"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg></span></td></tr>`).join('');
+    document.getElementById('tblCount').textContent='عرض '+rows.length+' من '+ROWS.length.toLocaleString('en')+' طلب';
+  }
+  function filterTbl(el){
+    document.querySelectorAll('.chip[data-f]').forEach(c=>c.classList.remove('on'));
+    el.classList.add('on'); curF=el.dataset.f; renderTbl();
+  }
+  renderTbl();
+</script>
+</body>
+</html>
