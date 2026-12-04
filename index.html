@@ -442,18 +442,18 @@
         <p class="scan-p">أضف صورة الوجه الأمامي وصورة الظهر معًا، ثم اضغط «بدء الاستخراج» لقراءة كل البيانات.</p>
 
         <div class="slots">
-          <button class="slot" id="slot-front" onclick="pickFace('front')">
+          <label class="slot" id="slot-front" for="upFront" onclick="warmOCR('ara+eng')">
             <div class="slot-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="9.5" cy="10" r="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M5 18c1.2-2.4 3-3.5 4.5-3.5S12.8 15.6 14 18M14 8h4M14 12h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
             <b>الوجه الأمامي</b><span class="slot-st" id="st-front">الاسم والجنس</span>
             <img class="slot-thumb hidden" id="th-front">
             <span class="slot-check hidden" id="ck-front">✓</span>
-          </button>
-          <button class="slot" id="slot-back" onclick="pickFace('back')">
+          </label>
+          <label class="slot" id="slot-back" for="upBack" onclick="warmOCR('eng')">
             <div class="slot-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="11" width="12" height="2.4" rx="1" fill="currentColor"/><path d="M6 15h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
             <b>ظهر البطاقة</b><span class="slot-st" id="st-back">الميلاد/النفاذ/العائلي</span>
             <img class="slot-thumb hidden" id="th-back">
             <span class="slot-check hidden" id="ck-back">✓</span>
-          </button>
+          </label>
         </div>
         <input id="upFront" type="file" accept="image/*" class="hidden" onchange="onFacePicked(this,'front')">
         <input id="upBack" type="file" accept="image/*" class="hidden" onchange="onFacePicked(this,'back')">
